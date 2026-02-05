@@ -1,162 +1,167 @@
-<p align="center">
-  <a href="https://laravel.com" target="_blank">
-    <img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="300" alt="Laravel Logo">
-  </a>
-</p>
+# API Bancária
 
-<h1 align="center">Banco API</h1>
+Esta aplicação é uma API bancária simples desenvolvida em Laravel, com funcionalidades de depósito, saque e consulta de saldo, incluindo suporte a múltiplas moedas com conversão básica. O projeto foi desenvolvido como parte de um teste técnico e tem foco em regras de negócio simples e testes automatizados.
 
-<p align="center">
-  API bancária em Laravel para gerenciamento de contas, transações e saques e depósitos.
-</p>
+## Tecnologias utilizadas
 
----
+- PHP 8+
+- Laravel
+- PHPUnit
+- Banco de dados SQLite (utilizado nos testes)
 
-## Sobre o Projeto
+## Funcionalidades
 
-Este projeto é uma API feita em **Laravel 10**, que permite:
+- Registrar depósitos em uma conta
+- Realizar saques com verificação de saldo
+- Consultar saldo por conta
+- Conversão de moedas utilizando taxas fixas definidas no código
+- Testes automatizados para todas as operações principais
 
-* Consultar saldo de contas em múltiplas moedas.
-* Realizar saques considerando saldo em diferentes moedas e conversão automática.
-* Realizar depósitos em contas.
-* Registrar transações de entrada e saída.
-* Testes unitários e de feature com PHPUnit para garantir cobertura alta (>90%).
+## Instalação
 
----
-
-## Pré-requisitos
-
-Antes de rodar o projeto, você precisa ter instalado:
-
-* PHP >= 8.1
-* Composer
-* MySQL ou MariaDB
-* Laravel >= 10
-* XAMPP (opcional, para rodar MySQL localmente)
-
----
-
-## Configuração Local
-
-1. Abra o CMD ou PowerShell na pasta do projeto:
-
-```cmd
-cd C:\caminho\para\banco-api
+1. Clonar o repositório
+```bash
+git clone <url-do-repositorio>
+cd <nome-do-projeto>
 ```
 
-2. Instale as dependências do Laravel:
-
-```cmd
+2. Instalar as dependências
+```bash
 composer install
 ```
 
-3. Configure o arquivo `.env`:
-
-```cmd
-copy .env.example .env
+3. Configurar o arquivo .env (exemplo com SQLite)
+```env
+DB_CONNECTION=sqlite
+DB_DATABASE=/caminho/para/database.sqlite
 ```
 
-Abra o `.env` e configure o banco de dados:
-
-```dotenv
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=api_bancaria
-DB_USERNAME=root
-DB_PASSWORD=
+4. Criar o banco de dados SQLite
+```bash
+touch database/database.sqlite
 ```
 
-4. Gere a chave da aplicação:
-
-```cmd
-php artisan key:generate
-```
-
----
-
-## Banco de Dados
-
-1. Entre no MySQL/MariaDB:
-
-```cmd
-mysql -u root -p
-```
-
-2. Se o banco não existir:
-
-```sql
-CREATE DATABASE api_bancaria;
-```
-
-3. Rode as migrations para criar as tabelas:
-
-```cmd
+5. Executar as migrations
+```bash
 php artisan migrate
 ```
 
-> Dica: Para apagar todas as tabelas e recriar do zero use:
+## Execução da aplicação
 
-```cmd
-php artisan migrate:fresh
-```
-
----
-
-## Rodando a Aplicação
-
-```cmd
+```bash
 php artisan serve
 ```
 
-* A API ficará disponível em: `http://127.0.0.1:8000`
+A aplicação ficará disponível em http://127.0.0.1:8000
 
----
+## Endpoints da API
 
-## Testes com PHPUnit
+### Depósito
 
-* Rodar todos os testes:
+POST /api/deposito
 
-```cmd
+Body (JSON):
+```json
+{
+  "conta": "001",
+  "valor": 200,
+  "moeda": "BRL"
+}
+```
+
+Resposta de sucesso (201):
+```json
+{
+  "mensagem": "Depósito realizado com sucesso",
+  "dados": {
+    "conta": "001",
+    "valor": 200,
+    "moeda": "BRL",
+    "tipo": "entrada"
+  }
+}
+```
+
+### Saque
+
+POST /api/saque
+
+Body (JSON):
+```json
+{
+  "conta": "001",
+  "valor": 100,
+  "moeda": "BRL"
+}
+```
+
+Resposta de sucesso (201):
+```json
+{
+  "mensagem": "Saque realizado com sucesso"
+}
+```
+
+Resposta de erro (400):
+```json
+{
+  "mensagem": "Saldo insuficiente considerando conversao de moedas"
+}
+```
+
+### Saldo
+
+GET /api/saldo
+
+Parâmetros:
+- conta (obrigatório)
+- moeda (opcional)
+
+Exemplo sem moeda:
+```
+/api/saldo?conta=001
+```
+
+Resposta:
+```json
+{
+  "conta": "001",
+  "saldos": {
+    "BRL": 100
+  }
+}
+```
+
+Exemplo com moeda:
+```
+/api/saldo?conta=001&moeda=BRL
+```
+
+Resposta:
+```json
+{
+  "conta": "001",
+  "moeda": "BRL",
+  "saldo": 150
+}
+```
+
+## Conversão de moedas
+
+As taxas de conversão são fixas e definidas diretamente no código. Caso a moeda de origem seja igual à moeda de destino, a taxa utilizada é 1.
+
+## Testes automatizados
+
+Para executar os testes:
+
+```bash
 php artisan test
 ```
 
-* Rodar testes específicos:
+ou
 
-```cmd
-php artisan test --filter SaqueTest
-php artisan test --filter SaldoTest
-php artisan test --filter DepositoTest
+```bash
+vendor/bin/phpunit
 ```
 
-* Os testes cobrem:
-
-  * Saques com saldo suficiente
-  * Saques usando saldo convertido de outra moeda
-  * Saques insuficientes
-  * Consulta de saldo com e sem conversão
-  * Depósitos em contas
-  * Validações de campos obrigatórios
-
-> Lembre-se: todos os testes usam `RefreshDatabase`, então eles limpam e recriam as tabelas automaticamente antes de cada teste.
-
----
-
-## Rotas da API
-
-| Método |    Rota       | Descrição                       |
-| ------ | ----------    | ----------------------------    |
-| GET    | /api/saldo    | Retorna o saldo de uma conta    |
-| POST   | /api/saque    | Realiza o saque de uma conta    |
-| POST   | /api/deposito | Realiza o deposito de uma conta |
----
-
-## Licença
-
-Este projeto é licenciado sob a **MIT License**. Veja o arquivo [LICENSE](LICENSE) para mais informações.
-
----
-
-<p align="center">
-  Feito por Ana Flávia usando Laravel
-</p>
+Os testes cobrem depósitos, saques, consulta de saldo e validações de dados.
